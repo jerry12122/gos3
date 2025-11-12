@@ -13,9 +13,9 @@ func TestNew(t *testing.T) {
 		{
 			name: "有效配置",
 			cfg: &Config{
-				Endpoint: "localhost:9000",
-				Region:   "us-east-1",
-				Bucket:   "test-bucket",
+				Endpoint:  "localhost:9000",
+				Region:    "us-east-1",
+				Bucket:    "test-bucket",
 				AccessKey: "minioadmin",
 				Secret:    "minioadmin",
 				UseSSL:    false,
@@ -25,9 +25,9 @@ func TestNew(t *testing.T) {
 		{
 			name: "使用 SSL",
 			cfg: &Config{
-				Endpoint: "s3.amazonaws.com",
-				Region:   "us-east-1",
-				Bucket:   "test-bucket",
+				Endpoint:  "s3.amazonaws.com",
+				Region:    "us-east-1",
+				Bucket:    "test-bucket",
 				AccessKey: "access-key",
 				Secret:    "secret-key",
 				UseSSL:    true,
@@ -37,9 +37,9 @@ func TestNew(t *testing.T) {
 		{
 			name: "带自定义 BaseURL",
 			cfg: &Config{
-				Endpoint: "localhost:9000",
-				Region:   "us-east-1",
-				Bucket:   "test-bucket",
+				Endpoint:  "localhost:9000",
+				Region:    "us-east-1",
+				Bucket:    "test-bucket",
 				AccessKey: "minioadmin",
 				Secret:    "minioadmin",
 				UseSSL:    false,
@@ -76,4 +76,3 @@ func TestNew(t *testing.T) {
 		})
 	}
 }
-

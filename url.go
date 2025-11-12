@@ -67,4 +67,3 @@ func (c *Client) extractKeyFromURL(url string) (string, error) {
 
 	return "", fmt.Errorf("無法從 URL 中提取物件鍵: URL 格式不匹配")
 }
-

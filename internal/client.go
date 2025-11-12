@@ -1,4 +1,4 @@
-package s3client
+package internal
 
 import (
 	"context"
@@ -11,20 +11,39 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 )
 
-// s3ClientInterface S3 客戶端介面（內部使用）
-type s3ClientInterface interface {
+// ObjectInfo 物件資訊（內部使用）
+type ObjectInfo struct {
+	Key          string // 物件鍵（路徑）
+	Size         int64  // 檔案大小（位元組）
+	LastModified string // 最後修改時間
+	ETag         string // ETag
+}
+
+// Config S3 配置（內部使用）
+type Config struct {
+	Endpoint  string
+	Region    string
+	Bucket    string
+	AccessKey string
+	Secret    string
+	UseSSL    bool
+	BaseURL   string
+}
+
+// S3ClientInterface S3 客戶端介面（內部使用）
+type S3ClientInterface interface {
 	PutObject(ctx context.Context, bucket, key string, body io.Reader, contentType string) error
 	ListObjects(ctx context.Context, bucket, prefix string, maxKeys int32) ([]ObjectInfo, error)
 	DeleteObject(ctx context.Context, bucket, key string) error
 }
 
-// s3ClientImpl S3 客戶端實作
-type s3ClientImpl struct {
+// S3ClientImpl S3 客戶端實作
+type S3ClientImpl struct {
 	client *s3.Client
 }
 
-// newS3Client 建立 S3 客戶端（相容 MinIO，內部使用）
-func newS3Client(cfg *Config) (s3ClientInterface, error) {
+// NewS3Client 建立 S3 客戶端（相容 MinIO，內部使用）
+func NewS3Client(cfg *Config) (S3ClientInterface, error) {
 	protocol := "http"
 	if cfg.UseSSL {
 		protocol = "https"
@@ -58,14 +77,14 @@ func newS3Client(cfg *Config) (s3ClientInterface, error) {
 		o.UsePathStyle = true // MinIO 需要路徑樣式
 	})
 
-	return &s3ClientImpl{
+	return &S3ClientImpl{
 		client: client,
 	}, nil
 }
 
 // PutObject 上傳物件到 S3
 // 使用 context 支援請求取消和超時控制
-func (c *s3ClientImpl) PutObject(ctx context.Context, bucket, key string, body io.Reader, contentType string) error {
+func (c *S3ClientImpl) PutObject(ctx context.Context, bucket, key string, body io.Reader, contentType string) error {
 	putObjectInput := &s3.PutObjectInput{
 		Bucket:      aws.String(bucket),
 		Key:         aws.String(key),
@@ -82,7 +101,7 @@ func (c *s3ClientImpl) PutObject(ctx context.Context, bucket, key string, body i
 }
 
 // ListObjects 列出 S3 儲存桶中的物件
-func (c *s3ClientImpl) ListObjects(ctx context.Context, bucket, prefix string, maxKeys int32) ([]ObjectInfo, error) {
+func (c *S3ClientImpl) ListObjects(ctx context.Context, bucket, prefix string, maxKeys int32) ([]ObjectInfo, error) {
 	listInput := &s3.ListObjectsV2Input{
 		Bucket:  aws.String(bucket),
 		MaxKeys: aws.Int32(maxKeys),
@@ -108,7 +127,7 @@ func (c *s3ClientImpl) ListObjects(ctx context.Context, bucket, prefix string, m
 }
 
 // DeleteObject 刪除 S3 儲存桶中的物件
-func (c *s3ClientImpl) DeleteObject(ctx context.Context, bucket, key string) error {
+func (c *S3ClientImpl) DeleteObject(ctx context.Context, bucket, key string) error {
 	deleteInput := &s3.DeleteObjectInput{
 		Bucket: aws.String(bucket),
 		Key:    aws.String(key),
@@ -121,4 +140,3 @@ func (c *s3ClientImpl) DeleteObject(ctx context.Context, bucket, key string) err
 
 	return nil
 }
-

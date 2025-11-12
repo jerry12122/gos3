@@ -6,7 +6,6 @@ import (
 	"io"
 	"strings"
 	"testing"
-	"time"
 )
 
 // mockS3Client mock S3 客户端实现，用于测试
@@ -40,105 +39,8 @@ func (m *mockS3Client) DeleteObject(ctx context.Context, bucket, key string) err
 	return nil
 }
 
-func Test_s3ClientImpl_PutObject(t *testing.T) {
-	// 注意：这个测试需要真实的 S3 客户端，或者使用更复杂的 mock
-	// 由于 s3ClientImpl 直接使用 AWS SDK，我们主要测试错误处理
-	tests := []struct {
-		name      string
-		client    *s3ClientImpl
-		bucket    string
-		key       string
-		body      io.Reader
-		contentType string
-		setupMock func(*mockS3Client)
-		wantErr   bool
-	}{
-		{
-			name: "成功上传",
-			client: &s3ClientImpl{
-				client: nil, // 实际测试中需要 mock
-			},
-			bucket:      "test-bucket",
-			key:         "test.jpg",
-			body:        strings.NewReader("test content"),
-			contentType: "image/jpeg",
-			wantErr:     false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			// 由于 s3ClientImpl 直接使用 AWS SDK，这里跳过实际测试
-			// 在实际项目中，应该使用 AWS SDK 的 mock 或者集成测试
-			t.Skip("需要 AWS SDK mock 或集成测试环境")
-		})
-	}
-}
-
-func Test_s3ClientImpl_ListObjects(t *testing.T) {
-	tests := []struct {
-		name      string
-		client    *s3ClientImpl
-		bucket    string
-		prefix    string
-		maxKeys   int32
-		setupMock func(*mockS3Client)
-		want      []ObjectInfo
-		wantErr   bool
-	}{
-		{
-			name: "成功列出对象",
-			client: &s3ClientImpl{
-				client: nil,
-			},
-			bucket:  "test-bucket",
-			prefix:  "images",
-			maxKeys: 10,
-			want: []ObjectInfo{
-				{
-					Key:          "images/test1.jpg",
-					Size:         1024,
-					LastModified: time.Now().Format("2006-01-02 15:04:05"),
-					ETag:        "etag1",
-				},
-			},
-			wantErr: false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Skip("需要 AWS SDK mock 或集成测试环境")
-		})
-	}
-}
-
-func Test_s3ClientImpl_DeleteObject(t *testing.T) {
-	tests := []struct {
-		name      string
-		client    *s3ClientImpl
-		bucket    string
-		key       string
-		setupMock func(*mockS3Client)
-		wantErr   bool
-	}{
-		{
-			name: "成功删除",
-			client: &s3ClientImpl{
-				client: nil,
-			},
-			bucket:  "test-bucket",
-			key:     "test.jpg",
-			wantErr: false,
-		},
-	}
-
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Skip("需要 AWS SDK mock 或集成测试环境")
-		})
-	}
-}
+// 注意：s3ClientImpl 的测试已移至 internal 包
+// 这些测试需要真实的 S3 客户端或 AWS SDK mock，在实际项目中应使用集成测试
 
 // 测试 mockS3Client 的功能
 func Test_mockS3Client(t *testing.T) {
@@ -236,4 +138,3 @@ func Test_mockS3Client(t *testing.T) {
 		})
 	}
 }
-

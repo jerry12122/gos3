@@ -70,4 +70,3 @@ func (c *Client) deleteSingleByURL(ctx context.Context, url string) DeleteResult
 	result.Success = true
 	return result
 }
-

@@ -2,6 +2,8 @@ package s3client
 
 import (
 	"fmt"
+
+	"github.com/jerry12122/gos3/internal"
 )
 
 // Config S3 配置（相容 MinIO）
@@ -26,7 +28,7 @@ type Config struct {
 
 // Client S3 客戶端結構體（主結構體）
 type Client struct {
-	client   s3ClientInterface
+	client   internal.S3ClientInterface
 	bucket   string
 	endpoint string
 	useSSL   bool
@@ -41,7 +43,18 @@ type Client struct {
 //   - *Client: Client 實例
 //   - error: 初始化錯誤
 func New(cfg *Config) (*Client, error) {
-	client, err := newS3Client(cfg)
+	// 轉換配置為 internal 配置
+	internalCfg := &internal.Config{
+		Endpoint:  cfg.Endpoint,
+		Region:    cfg.Region,
+		Bucket:    cfg.Bucket,
+		AccessKey: cfg.AccessKey,
+		Secret:    cfg.Secret,
+		UseSSL:    cfg.UseSSL,
+		BaseURL:   cfg.BaseURL,
+	}
+
+	client, err := internal.NewS3Client(internalCfg)
 	if err != nil {
 		return nil, fmt.Errorf("建立 S3 客戶端失敗: %w", err)
 	}
@@ -105,10 +118,6 @@ type DeleteMultipleResult struct {
 	Failed  int            // 失敗的檔案數
 }
 
-// ObjectInfo 物件資訊
-type ObjectInfo struct {
-	Key          string // 物件鍵（路徑）
-	Size         int64  // 檔案大小（位元組）
-	LastModified string // 最後修改時間
-	ETag         string // ETag
-}
+// ObjectInfo 物件資訊（已移至 internal 包，此為類型別名以保持向後兼容）
+// Deprecated: 此類型已移至 internal 包，建議使用 internal.ObjectInfo
+type ObjectInfo = internal.ObjectInfo

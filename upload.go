@@ -149,4 +149,3 @@ func (c *Client) uploadSingleFile(reqCtx context.Context, file *multipart.FileHe
 	result.Success = true
 	return result
 }
-

@@ -30,13 +30,13 @@ func TestClient_List(t *testing.T) {
 							Key:          "images/test1.jpg",
 							Size:         1024,
 							LastModified: "2024-01-01 12:00:00",
-							ETag:        "etag1",
+							ETag:         "etag1",
 						},
 						{
 							Key:          "images/test2.jpg",
 							Size:         2048,
 							LastModified: "2024-01-02 12:00:00",
-							ETag:        "etag2",
+							ETag:         "etag2",
 						},
 					}, nil
 				}
@@ -208,4 +208,3 @@ func Test_formatFileSize(t *testing.T) {
 		})
 	}
 }
-

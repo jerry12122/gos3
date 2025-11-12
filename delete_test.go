@@ -244,4 +244,3 @@ func TestClient_DeleteByURL(t *testing.T) {
 		})
 	}
 }
-
