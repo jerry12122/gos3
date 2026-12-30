@@ -14,10 +14,12 @@
 - 🔒 **並發安全**：支援多人同時上傳，線程安全設計
 - 🌐 **自訂 URL**：支援配置 BaseURL，可隱藏 bucket 或使用 CDN
 - 📦 **多檔案上傳**：支援一次上傳多個檔案，提供詳細的上傳結果
-- 📋 **檔案列表**：支援列出儲存桶中的檔案，可按目錄過濾和分頁
+- 📋 **檔案列表**：支援列出儲存桶中的檔案，可按目錄過濾，超過 1000 筆會自動分頁查詢
 - 🗑️ **檔案刪除**：支援根據 URL 刪除檔案，可一次刪除多個檔案
 
 ## 安裝
+
+需要 Go 1.25 或更高版本。
 
 ```bash
 go get github.com/jerry12122/gos3
@@ -121,7 +123,7 @@ type Config struct {
 上傳單個檔案到 S3。
 
 - `ctx`: Fiber 上下文
-- `formFieldName`: 表單欄位名稱，預設為 "file"
+- `formFieldName`: 表單欄位名稱，空字串表示使用預設值 "file"
 - `dir`: 可選的目錄路徑，空字串表示根目錄
 
 #### `UploadMultiple(ctx *fiber.Ctx, formFieldName string, dir string) (*UploadMultipleResult, error)`
@@ -132,12 +134,21 @@ type Config struct {
 
 列出儲存桶中的檔案。
 
-- `prefix`: 可選的前綴（目錄路徑）
-- `maxKeys`: 最大返回數量，預設為 1000
+- `prefix`: 可選的前綴。S3 以字首比對，`users/1` 也會包含 `users/10/...`；只要列出該目錄時請以 `/` 結尾，例如 `users/1/`
+- `maxKeys`: 最大返回數量，預設為 1000，超過 1000 時會自動分頁查詢
 
 #### `DeleteByURL(urls []string) (*DeleteMultipleResult, error)`
 
 根據 URL 刪除檔案。
+
+- URL 不可包含查詢參數或片段（例如 `?v=1`），否則該筆會回報失敗
+- S3 刪除不存在的物件時也會回傳成功，因此 `Success` 不代表檔案原本存在
+
+## 安全性注意事項
+
+- 本套件**不會**檢查檔案大小與類型，`Content-Type` 和副檔名都來自使用者端。接受外部上傳時請先自行驗證，否則使用者可以上傳 HTML 並在你的網域上執行
+- `dir` 不可直接使用未驗證的使用者輸入，`..` 會跳到其他目錄
+- `DeleteByURL` 不會檢查權限，請先確認使用者有權刪除該檔案
 
 ## 使用範例
 
@@ -177,7 +188,7 @@ for _, res := range result.Results {
 result, err := clientInstance.List("", 1000)
 
 // 列出指定目錄的檔案
-result, err := clientInstance.List("images/2024", 100)
+result, err := clientInstance.List("images/2024/", 100)
 
 // 處理結果
 for _, file := range result.Objects {

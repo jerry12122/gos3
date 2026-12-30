@@ -113,8 +113,8 @@ func TestClient_List(t *testing.T) {
 			maxKeys: 10,
 			setupMock: func(m *mockS3Client) {
 				m.listObjectsFunc = func(ctx context.Context, bucket, prefix string, maxKeys int32) ([]ObjectInfo, error) {
-					if prefix != "images" {
-						t.Errorf("prefix = %v, want images", prefix)
+					if prefix != "images/" {
+						t.Errorf("prefix = %v, want images/", prefix)
 					}
 					return []ObjectInfo{}, nil
 				}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/config"
@@ -50,23 +51,20 @@ func NewS3Client(cfg *Config) (S3ClientInterface, error) {
 	}
 	endpoint := fmt.Sprintf("%s://%s", protocol, cfg.Endpoint)
 
-	// 設定自訂端點解析器（適配 MinIO 等 S3 相容服務）
-	customResolver := aws.EndpointResolverWithOptionsFunc(func(service, region string, options ...interface{}) (aws.Endpoint, error) {
-		return aws.Endpoint{
-			URL:           endpoint,
-			SigningRegion: cfg.Region,
-		}, nil
-	})
+	// 新版端點解析要求必須有區域，MinIO 的預設區域為 us-east-1
+	region := cfg.Region
+	if region == "" {
+		region = "us-east-1"
+	}
 
 	// 配置存取憑證和區域
 	awsCfg, err := config.LoadDefaultConfig(context.Background(),
-		config.WithEndpointResolverWithOptions(customResolver),
 		config.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(
 			cfg.AccessKey,
 			cfg.Secret,
 			"",
 		)),
-		config.WithRegion(cfg.Region),
+		config.WithRegion(region),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("載入 AWS 配置失敗: %w", err)
@@ -74,6 +72,7 @@ func NewS3Client(cfg *Config) (S3ClientInterface, error) {
 
 	// 初始化 AWS S3 客戶端
 	client := s3.NewFromConfig(awsCfg, func(o *s3.Options) {
+		o.BaseEndpoint = aws.String(endpoint)
 		o.UsePathStyle = true // MinIO 需要路徑樣式
 	})
 
@@ -100,30 +99,50 @@ func (c *S3ClientImpl) PutObject(ctx context.Context, bucket, key string, body i
 	return nil
 }
 
-// ListObjects 列出 S3 儲存桶中的物件
+// maxKeysPerPage S3 單次查詢的數量上限
+const maxKeysPerPage = 1000
+
+// ListObjects 列出 S3 儲存桶中的物件，最多 maxKeys 個，必要時自動分頁
 func (c *S3ClientImpl) ListObjects(ctx context.Context, bucket, prefix string, maxKeys int32) ([]ObjectInfo, error) {
 	listInput := &s3.ListObjectsV2Input{
-		Bucket:  aws.String(bucket),
-		MaxKeys: aws.Int32(maxKeys),
-		Prefix:  aws.String(prefix),
+		Bucket: aws.String(bucket),
+		Prefix: aws.String(prefix),
 	}
 
-	result, err := c.client.ListObjectsV2(ctx, listInput)
-	if err != nil {
-		return nil, fmt.Errorf("列出物件失敗: %w", err)
-	}
+	objects := []ObjectInfo{}
+	for remaining := maxKeys; remaining > 0; {
+		listInput.MaxKeys = aws.Int32(min(remaining, maxKeysPerPage))
 
-	objects := make([]ObjectInfo, 0, len(result.Contents))
-	for _, obj := range result.Contents {
-		objects = append(objects, ObjectInfo{
-			Key:          aws.ToString(obj.Key),
-			Size:         aws.ToInt64(obj.Size),
-			LastModified: obj.LastModified.Format("2006-01-02 15:04:05"),
-			ETag:         aws.ToString(obj.ETag),
-		})
+		result, err := c.client.ListObjectsV2(ctx, listInput)
+		if err != nil {
+			return nil, fmt.Errorf("列出物件失敗: %w", err)
+		}
+
+		for _, obj := range result.Contents {
+			objects = append(objects, ObjectInfo{
+				Key:          aws.ToString(obj.Key),
+				Size:         aws.ToInt64(obj.Size),
+				LastModified: formatTime(obj.LastModified),
+				ETag:         aws.ToString(obj.ETag),
+			})
+		}
+		remaining -= int32(len(result.Contents))
+
+		if !aws.ToBool(result.IsTruncated) || aws.ToString(result.NextContinuationToken) == "" {
+			break
+		}
+		listInput.ContinuationToken = result.NextContinuationToken
 	}
 
 	return objects, nil
+}
+
+// formatTime 格式化時間，服務未回傳時間時返回空字串
+func formatTime(t *time.Time) string {
+	if t == nil {
+		return ""
+	}
+	return t.Format("2006-01-02 15:04:05")
 }
 
 // DeleteObject 刪除 S3 儲存桶中的物件

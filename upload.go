@@ -10,16 +10,23 @@ import (
 	"github.com/google/uuid"
 )
 
+// defaultFormField 未指定表單欄位名稱時的預設值
+const defaultFormField = "file"
+
 // Upload 上傳檔案到 S3（相容 MinIO）
 // 參數:
 //   - ctx: Fiber 上下文
-//   - formFieldName: 表單欄位名稱，預設為 "file"
+//   - formFieldName: 表單欄位名稱，空字串表示使用預設值 "file"
 //   - dir: 可選的目錄路徑，例如: "images/2024" 或 "documents"，空字串表示根目錄
 //
 // 返回:
 //   - string: 檔案存取 URL
 //   - error: 上傳錯誤
 func (c *Client) Upload(ctx *fiber.Ctx, formFieldName string, dir string) (string, error) {
+	if formFieldName == "" {
+		formFieldName = defaultFormField
+	}
+
 	// 從 Fiber 上下文接收檔案（multipart form data）
 	file, err := ctx.FormFile(formFieldName)
 	if err != nil {
@@ -48,7 +55,7 @@ func (c *Client) Upload(ctx *fiber.Ctx, formFieldName string, dir string) (strin
 	}
 
 	// 建構 S3 PutObject 請求並執行上傳
-	// 使用 Fiber 的 context，支援請求取消和超時控制
+	// UserContext 預設不會逾時或取消，需要時請先在 handler 呼叫 ctx.SetUserContext
 	reqCtx := ctx.UserContext()
 	if err := c.client.PutObject(reqCtx, c.bucket, objectKey, src, contentType); err != nil {
 		return "", fmt.Errorf("上傳到 S3 失敗: %w", err)
@@ -62,13 +69,17 @@ func (c *Client) Upload(ctx *fiber.Ctx, formFieldName string, dir string) (strin
 // UploadMultiple 上傳多個檔案到 S3（相容 MinIO）
 // 參數:
 //   - ctx: Fiber 上下文
-//   - formFieldName: 表單欄位名稱，預設為 "file"
+//   - formFieldName: 表單欄位名稱，空字串表示使用預設值 "file"
 //   - dir: 可選的目錄路徑，例如: "images/2024" 或 "documents"，空字串表示根目錄
 //
 // 返回:
 //   - *UploadMultipleResult: 多檔案上傳結果
 //   - error: 整體錯誤（僅在所有檔案都失敗時返回）
 func (c *Client) UploadMultiple(ctx *fiber.Ctx, formFieldName string, dir string) (*UploadMultipleResult, error) {
+	if formFieldName == "" {
+		formFieldName = defaultFormField
+	}
+
 	// 從 Fiber 上下文接收多個檔案（multipart form data）
 	form, err := ctx.MultipartForm()
 	if err != nil {

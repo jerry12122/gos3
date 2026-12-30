@@ -8,15 +8,23 @@ import (
 
 // List 列出儲存桶中的檔案
 // 參數:
-//   - prefix: 可選的前綴（目錄路徑），例如: "images/2024" 或 "documents"，空字串表示列出所有
-//   - maxKeys: 最大返回數量，預設為 1000
+//   - prefix: 可選的前綴，空字串表示列出所有。S3 以字首比對："users/1" 也會包含 "users/10/..."，
+//     只要列出該目錄時請以 "/" 結尾，例如: "users/1/"
+//   - maxKeys: 最大返回數量，預設為 1000，超過 1000 時會自動分頁查詢
 //
 // 返回:
 //   - *ListResult: 列表結果
 //   - error: 錯誤
 func (c *Client) List(prefix string, maxKeys int32) (*ListResult, error) {
 	// 清理前綴路徑
+	isDir := strings.HasSuffix(prefix, "/")
 	prefix = strings.Trim(prefix, "/")
+
+	// 保留使用者指定的結尾斜線，避免列出名稱開頭相同的其他目錄
+	searchPrefix := prefix
+	if isDir && prefix != "" {
+		searchPrefix += "/"
+	}
 
 	// 如果 maxKeys 為 0，使用預設值
 	if maxKeys <= 0 {
@@ -24,7 +32,7 @@ func (c *Client) List(prefix string, maxKeys int32) (*ListResult, error) {
 	}
 
 	// 使用 context.Background()，因為這是主動查詢操作
-	objects, err := c.client.ListObjects(context.Background(), c.bucket, prefix, maxKeys)
+	objects, err := c.client.ListObjects(context.Background(), c.bucket, searchPrefix, maxKeys)
 	if err != nil {
 		return nil, fmt.Errorf("列出檔案失敗: %w", err)
 	}
