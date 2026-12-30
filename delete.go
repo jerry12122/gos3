@@ -7,11 +7,13 @@ import (
 
 // DeleteByURL 根據 URL 刪除檔案（支援多個 URL）
 // 參數:
-//   - urls: 檔案 URL 列表
+//   - urls: 檔案 URL 列表，不可包含查詢參數（例如 "?v=1"）或片段
 //
 // 返回:
 //   - *DeleteMultipleResult: 刪除結果
 //   - error: 整體錯誤（僅在所有檔案都失敗時返回）
+//
+// 注意: S3 刪除不存在的物件時也會回傳成功，因此 Success 不代表檔案原本存在。
 func (c *Client) DeleteByURL(urls []string) (*DeleteMultipleResult, error) {
 	if len(urls) == 0 {
 		return nil, fmt.Errorf("未提供要刪除的 URL")

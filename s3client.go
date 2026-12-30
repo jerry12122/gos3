@@ -1,7 +1,9 @@
 package s3client
 
 import (
+	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jerry12122/gos3/internal"
 )
@@ -43,6 +45,16 @@ type Client struct {
 //   - *Client: Client 實例
 //   - error: 初始化錯誤
 func New(cfg *Config) (*Client, error) {
+	if cfg == nil {
+		return nil, errors.New("缺少 S3 配置")
+	}
+	if cfg.Endpoint == "" || cfg.Bucket == "" {
+		return nil, errors.New("缺少 Endpoint 或 Bucket 設定")
+	}
+	if strings.Contains(cfg.Endpoint, "://") {
+		return nil, errors.New("無效的 Endpoint：不可包含 http:// 或 https://，請改用 UseSSL 設定")
+	}
+
 	// 轉換配置為 internal 配置
 	internalCfg := &internal.Config{
 		Endpoint:  cfg.Endpoint,
@@ -118,6 +130,7 @@ type DeleteMultipleResult struct {
 	Failed  int            // 失敗的檔案數
 }
 
-// ObjectInfo 物件資訊（已移至 internal 包，此為類型別名以保持向後兼容）
-// Deprecated: 此類型已移至 internal 包，建議使用 internal.ObjectInfo
+// ObjectInfo 物件資訊（internal 包的類型別名，保留以維持向後兼容）
+//
+// Deprecated: 請改用 List 回傳的 FileInfo。
 type ObjectInfo = internal.ObjectInfo

@@ -1,6 +1,7 @@
 package s3client
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -204,5 +205,47 @@ func TestClient_extractKeyFromURL(t *testing.T) {
 				t.Errorf("extractKeyFromURL() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+// List/Upload 產生的 URL 必須可以存取，並能還原為相同的物件鍵
+func TestClient_URL往返(t *testing.T) {
+	for _, base := range []string{"", "https://cdn.example.com/files/"} {
+		c := &Client{endpoint: "localhost:9000", bucket: "test-bucket", baseURL: base}
+		for key, escaped := range map[string]string{
+			"images/test.jpg": "images/test.jpg",
+			"a b/c d.jpg":     "a%20b/c%20d.jpg",
+			"a#b?c.jpg":       "a%23b%3Fc.jpg",
+			"a+b.jpg":         "a%2Bb.jpg",
+			"100%.jpg":        "100%25.jpg",
+			"a%20b.jpg":       "a%2520b.jpg",
+			"中文.jpg":          "%E4%B8%AD%E6%96%87.jpg",
+		} {
+			u := c.buildFileURL(key)
+			if !strings.HasSuffix(u, "/"+escaped) {
+				t.Errorf("buildFileURL(%q) = %v, want 結尾為 %v", key, u, escaped)
+			}
+			if got, err := c.extractKeyFromURL(u); err != nil || got != key {
+				t.Errorf("extractKeyFromURL(%q) = %q, %v, want %q", u, got, err, key)
+			}
+		}
+	}
+}
+
+func TestClient_extractKeyFromURL_特殊字元(t *testing.T) {
+	c := &Client{endpoint: "localhost:9000", bucket: "test-bucket"}
+	prefix := "http://localhost:9000/test-bucket/"
+
+	// v1.0.0 產生的未編碼 URL 仍可使用
+	for _, key := range []string{"a b.jpg", "中文.jpg", "a+b.jpg", "100%.jpg"} {
+		if got, err := c.extractKeyFromURL(prefix + key); err != nil || got != key {
+			t.Errorf("extractKeyFromURL(%q) = %q, %v", key, got, err)
+		}
+	}
+	// 無法確定是哪個物件時必須報錯，不可刪除
+	for _, key := range []string{"a.jpg?v=1", "a.jpg#top"} {
+		if got, err := c.extractKeyFromURL(prefix + key); err == nil {
+			t.Errorf("extractKeyFromURL(%q) = %q，應該返回錯誤", key, got)
+		}
 	}
 }

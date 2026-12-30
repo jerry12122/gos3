@@ -47,6 +47,10 @@ func TestNew(t *testing.T) {
 			},
 			wantErr: false,
 		},
+		{name: "nil 配置", cfg: nil, wantErr: true},
+		{name: "缺少 Endpoint", cfg: &Config{Bucket: "test-bucket"}, wantErr: true},
+		{name: "缺少 Bucket", cfg: &Config{Endpoint: "localhost:9000"}, wantErr: true},
+		{name: "Endpoint 包含協定", cfg: &Config{Endpoint: "http://localhost:9000", Bucket: "test-bucket"}, wantErr: true},
 	}
 
 	for _, tt := range tests {
